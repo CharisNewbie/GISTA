@@ -15,16 +15,7 @@ class Inbox extends Component
     {
         $user = auth()->user();
 
-        $query = PaymentDocument::query()->visibleTo($user)->latest();
-
-        // Inbox hanya menampilkan dokumen yang menunggu tindakan user tersebut.
-        if ($user->isChecker()) {
-            $query->where('status', 'Waiting for Checker')
-                  ->where('checker_id', $user->id);
-        } else {
-            $query->where('status', 'Waiting for Approval 1')
-                  ->where('spv1_id', $user->id);
-        }
+        $query = PaymentDocument::query()->visibleTo($user)->inboxFor($user)->latest();
 
         if ($this->search) {
             $query->where(function ($q) {

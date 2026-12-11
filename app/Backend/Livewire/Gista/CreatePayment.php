@@ -27,6 +27,11 @@ class CreatePayment extends Component
 
     // Step 1: Referensi Pembayaran
     public string $poNumber = 'POST25001876';
+    public string $poType = 'PO Standar';
+    public string $rentalContractNumber = '';
+    public string $rentalPeriod = '';
+    public ?int $rentalTermNumber = null;
+    public ?float $rentalTermAmount = null;
     public bool $poChecked = false;
     public string $poFeedback = '';
     public $dcFile; // file .txt/.csv untuk memilih item DC
@@ -121,6 +126,16 @@ class CreatePayment extends Component
         $this->dueDate = Carbon::now()->addDay()->toDateString();
         $this->taxInvoiceDate = Carbon::now()->toDateString();
         $this->vendorInvoiceDate = Carbon::now()->toDateString();
+
+        $poType = strtolower((string) request()->query('type', 'po-standar'));
+        if ($poType === 'po-register' || $poType === 'register') {
+            $this->poType = 'PO Register';
+        } elseif ($poType === 'po-sewa' || $poType === 'sewa') {
+            $this->poType = 'PO Sewa';
+        } else {
+            $this->poType = 'PO Standar';
+        }
+        $this->resetPoTypeFields();
 
         $document = null;
         if (request()->has('document')) {
@@ -239,121 +254,210 @@ class CreatePayment extends Component
         $this->currentStep = 1;
     }
 
+    public function resetPoTypeFields(): void
+    {
+        if ($this->poType === 'PO Register') {
+            $this->poNumber = 'POST25001876';
+            $this->vendorCode = '1000018186';
+            $this->vendorName = 'PT. GISTA MAJU BERSAMA';
+            $this->docDescription = 'Pengadaan Barang Logistik Operasional Cabang Bandung';
+        }
+
+        if ($this->poType === 'PO Sewa') {
+            $this->poNumber = '';
+            $this->vendorCode = '';
+            $this->vendorName = '';
+            $this->docDescription = '';
+            $this->dueDate = Carbon::now()->addDay()->toDateString();
+            $this->vendorInvoiceNo = '';
+            $this->vendorInvoiceDate = '';
+            $this->dppAccount = '';
+            $this->dppAccountName = '';
+            $this->dppBank = '';
+            $this->ppnAccount = '';
+            $this->ppnAccountName = '';
+            $this->ppnBank = '';
+            $this->paymentNotes = 'Pembayaran termin sewa gedung & alat';
+        }
+
+        $this->dcItems = [];
+        $this->selectedDc = [];
+        $this->taxInvoices = [];
+        $this->allocations = [];
+        $this->esgRecords = [];
+        $this->poChecked = false;
+        $this->poFeedback = '';
+    }
+
     public function checkPo(): void
     {
         $this->poFeedback = '';
 
-        if ($this->poNumber === 'POST25001876') {
-            $this->poChecked = true;
-            $this->vendorCode = '1000018186';
-            $this->vendorName = 'PT. GISTA MAJU BERSAMA';
-            $this->currency = 'IDR';
+        $demo = $this->demoPos()[$this->poNumber] ?? null;
+        if ($demo === null) {
+            $this->poChecked = false;
+            $this->dcItems = [];
+            $this->selectedDc = [];
+            $this->poFeedback = 'PO tidak ditemukan. Untuk demo gunakan nomor ' . implode(', ', array_keys($this->demoPos())) . '.';
+            return;
+        }
 
-            $this->dcItems = [
-                [
-                    'line_item_po' => '1.0-1',
-                    'item_code' => 'B0000637',
-                    'item_name' => 'Barang Biaya',
-                    'dc_number' => 'DC25001876-0001',
-                    'ppn_code' => 'M1',
-                    'pph_code' => '21C - Non NPWP',
-                    'nominal' => 1500000.00,
-                    'status_dc' => 'Fully Received',
-                    'transaction_type' => 'Pembebanan Langsung',
-                    'slid' => 'PPOST2500001',
-                    'coa' => '691084',
-                    'coa_name' => 'Biaya Angkutan',
-                    'sub_coa' => '00',
-                    'product_code' => '000',
-                    'cost_center' => 'C00008600',
-                    'cost_center_name' => 'SUPPORT KCU BANDUNG',
-                    'budget_code' => 'C00008600',
-                ],
-                [
-                    'line_item_po' => '1.0-2',
-                    'item_code' => 'B0000637',
-                    'item_name' => 'Barang Biaya',
-                    'dc_number' => 'DC25001876-0002',
-                    'ppn_code' => 'M1',
-                    'pph_code' => '21C - Non NPWP',
-                    'nominal' => 2000000.00,
-                    'status_dc' => 'Fully Received',
-                    'transaction_type' => 'Pembebanan Langsung',
-                    'slid' => 'PPOST2500001',
-                    'coa' => '691084',
-                    'coa_name' => 'Biaya Angkutan',
-                    'sub_coa' => '00',
-                    'product_code' => '000',
-                    'cost_center' => 'C00008600',
-                    'cost_center_name' => 'SUPPORT KCU BANDUNG',
-                    'budget_code' => 'C00008600',
-                ],
-                [
-                    'line_item_po' => '1.0-3',
-                    'item_code' => 'B0000637',
-                    'item_name' => 'Barang Biaya',
-                    'dc_number' => 'DC25001876-0003',
-                    'ppn_code' => 'M1',
-                    'pph_code' => '21C - Non NPWP',
-                    'nominal' => 2000000.00,
-                    'status_dc' => 'Fully Received',
-                    'transaction_type' => 'Pembebanan Langsung',
-                    'slid' => 'PPOST2500001',
-                    'coa' => '691084',
-                    'coa_name' => 'Biaya Angkutan',
-                    'sub_coa' => '00',
-                    'product_code' => '000',
-                    'cost_center' => 'C00008600',
-                    'cost_center_name' => 'SUPPORT KCU BANDUNG',
-                    'budget_code' => 'C00008600',
-                ],
-            ];
-            $this->selectedDc = ['DC25001876-0001', 'DC25001876-0002', 'DC25001876-0003'];
+        $this->poChecked = true;
+        $this->vendorCode = $demo['vendor_code'];
+        $this->vendorName = $demo['vendor_name'];
+        $this->currency = 'IDR';
 
-            // Initialize default matching tax invoice
-            $this->taxInvoices = [
-                [
+        $prefix = str_replace('POST', 'DC', $this->poNumber);
+        $this->dcItems = [];
+        foreach ($demo['items'] as $i => $item) {
+            $this->dcItems[] = array_merge([
+                'ppn_code' => 'M1',
+                'pph_code' => '21C - Non NPWP',
+                'status_dc' => 'Fully Received',
+                'transaction_type' => 'Pembebanan Langsung',
+                'slid' => 'PPOST2500001',
+                'coa' => '691084',
+                'coa_name' => 'Biaya Angkutan',
+                'sub_coa' => '00',
+                'product_code' => '000',
+                'cost_center' => 'C00008600',
+                'cost_center_name' => 'SUPPORT KCU BANDUNG',
+                'budget_code' => 'C00008600',
+            ], array_filter($item, fn ($v) => $v !== null), [
+                'line_item_po' => '1.0-' . ($i + 1),
+                'dc_number' => $prefix . '-' . str_pad($i + 1, 4, '0', STR_PAD_LEFT),
+            ]);
+        }
+        $this->selectedDc = array_column($this->dcItems, 'dc_number');
+
+        $dpp = array_sum(array_column($this->dcItems, 'nominal'));
+        $ppn = round($dpp * 0.11);
+
+        $last4 = substr($this->poNumber, -4);
+        $invNo = '1234-5678-9101-' . $last4;
+
+        $this->taxInvoices = $demo['tax_invoice'] ?? [[
+            'type' => 'Standar',
+            'invoice_number' => $invNo,
+            'invoice_date' => Carbon::now()->toDateString(),
+            'dpp' => $dpp,
+            'ppn' => $ppn,
+        ]];
+
+        $this->allocations = $demo['allocations'] ?? [[
+            'item' => $this->dcItems[0]['dc_number'] . ' (' . $this->dcItems[0]['item_name'] . ')',
+            'amount' => $dpp,
+            'cost_center' => 'C00971033 - KANWIL I',
+            'notes' => 'Pembebanan KCU Bandung',
+        ]];
+
+        $this->esgRecords = $demo['esg'] ?? [];
+
+        $this->poFeedback = 'PO ditemukan. Data vendor, item DC, faktur pajak, alokasi, dan ESG berhasil dimuat.';
+    }
+
+    /**
+     * Data demonstrasi PO untuk berbagai nomor PO demo (tidak monoton).
+     *
+     * Setiap kunci = nomor PO. Valuer vendor_code, vendor_name, items, dan opsional
+     * tax_invoice, allocations, esg.
+     */
+    private function demoPos(): array
+    {
+        $last4_76 = '76';
+        $last4_77 = '77';
+        $last4_78 = '78';
+
+        return [
+            'POST25001876' => [
+                'vendor_code' => '1000018186',
+                'vendor_name' => 'PT. GISTA MAJU BERSAMA',
+                'items' => [
+                    ['item_code' => 'B0000637', 'item_name' => 'Barang Biaya', 'nominal' => 1500000.00],
+                    ['item_code' => 'B0000637', 'item_name' => 'Barang Biaya', 'nominal' => 2000000.00],
+                    ['item_code' => 'B0000637', 'item_name' => 'Barang Biaya', 'nominal' => 2000000.00],
+                ],
+                'tax_invoice' => [[
                     'type' => 'Standar',
-                    'invoice_number' => '1234-5678-9101-11213',
+                    'invoice_number' => '1234-5678-9101-' . $last4_76,
                     'invoice_date' => Carbon::now()->toDateString(),
                     'dpp' => 5500000.00,
                     'ppn' => 605000.00,
-                ]
-            ];
-
-            // Initialize default allocations
-            $this->allocations = [
-                [
+                ]],
+                'allocations' => [[
                     'item' => 'DC25001876-0001 (Barang Biaya)',
                     'amount' => 5500000.00,
                     'cost_center' => 'C00971033 - KANWIL I',
                     'notes' => 'Pembebanan KCU Bandung',
-                ]
-            ];
-
-            // Initialize default ESG
-            $this->esgRecords = [
-                [
-                    'esg_type' => 'Listrik',
+                ]],
+                'esg' => [
+                    [
+                        'esg_type' => 'Listrik',
+                        'cost_center' => 'C00998031 - Gedung Logistik',
+                        'unit' => 'kwh',
+                        'usage_amount' => 2500,
+                        'unit_price' => 1760,
+                        'total_amount' => 4400000,
+                        'billing_period' => '07/2024',
+                        'notes' => 'Pembayaran listrik gedung kanwil',
+                    ]
+                ],
+            ],
+            'POST25001877' => [
+                'vendor_code' => '1000018190',
+                'vendor_name' => 'PT. SARANA TIKA BERKATA',
+                'items' => [
+                    ['item_code' => 'B0000641', 'item_name' => 'Jasa Pemeliharaan Gedung', 'nominal' => 3250000.00, 'ppn_code' => 'J1', 'coa' => '691021', 'coa_name' => 'Biaya Pemeliharaan'],
+                    ['item_code' => 'B0000641', 'item_name' => 'Jasa Pemeliharaan Gedung', 'nominal' => 1750000.00, 'ppn_code' => 'J1', 'coa' => '691021', 'coa_name' => 'Biaya Pemeliharaan'],
+                ],
+                'tax_invoice' => [[
+                    'type' => 'Jasa',
+                    'invoice_number' => '1234-5678-9101-' . $last4_77,
+                    'invoice_date' => Carbon::now()->toDateString(),
+                    'dpp' => 5000000.00,
+                    'ppn' => 550000.00,
+                ]],
+                'allocations' => [[
+                    'item' => 'DC25001877-0001 (Jasa Pemeliharaan Gedung)',
+                    'amount' => 5000000.00,
+                    'cost_center' => 'C00971033 - KANWIL I',
+                    'notes' => 'Pembebanan KCU Bandung',
+                ]],
+                'esg' => [],
+            ],
+            'POST25001878' => [
+                'vendor_code' => '1000018202',
+                'vendor_name' => 'PT. ENERGI NUSANTARA',
+                'items' => [
+                    ['item_code' => 'B0000655', 'item_name' => 'Biaya Listrik', 'nominal' => 4400000.00],
+                ],
+                'tax_invoice' => [[
+                    'type' => 'Standar',
+                    'invoice_number' => '1234-5678-9101-' . $last4_78,
+                    'invoice_date' => Carbon::now()->toDateString(),
+                    'dpp' => 4400000.00,
+                    'ppn' => 484000.00,
+                ]],
+                'allocations' => [[
+                    'item' => 'DC25001878-0001 (Biaya Listrik)',
+                    'amount' => 4400000.00,
                     'cost_center' => 'C00998031 - Gedung Logistik',
-                    'unit' => 'kwh',
-                    'usage_amount' => 2500,
-                    'unit_price' => 1760,
-                    'total_amount' => 4400000,
-                    'billing_period' => '07/2024',
-                    'notes' => 'Pembayaran listrik gedung kanwil',
-                ]
-            ];
-
-            $this->poFeedback = 'PO ditemukan. Data vendor, item DC, faktur pajak, alokasi, dan ESG berhasil dimuat.';
-
-            return;
-        }
-
-        $this->poChecked = false;
-        $this->dcItems = [];
-        $this->selectedDc = [];
-        $this->poFeedback = 'PO tidak ditemukan. Untuk demo gunakan nomor POST25001876.';
+                    'notes' => 'Pembebanan listrik KCU',
+                ]],
+                'esg' => [
+                    [
+                        'esg_type' => 'Listrik',
+                        'cost_center' => 'C00998031 - Gedung Logistik',
+                        'unit' => 'kwh',
+                        'usage_amount' => 2500,
+                        'unit_price' => 1760,
+                        'total_amount' => 4400000,
+                        'billing_period' => '07/2024',
+                        'notes' => 'Pembayaran listrik gedung',
+                    ]
+                ],
+            ],
+        ];
     }
 
     /**
@@ -530,6 +634,20 @@ class CreatePayment extends Component
     }
 
     // ESG Actions
+    /**
+     * Satuan otomatis menyesuaikan jenis ESG (unit field di form).
+     */
+    public function updatedEsgType(): void
+    {
+        $this->esgUnit = match ($this->esgType) {
+            'Listrik' => 'kwh',
+            'Air' => 'liter',
+            'Bahan Bakar' => 'liter',
+            'Angkutan' => 'km',
+            default => $this->esgUnit,
+        };
+    }
+
     public function addEsg(): void
     {
         $this->validate([
@@ -574,16 +692,12 @@ class CreatePayment extends Component
                 function ($attribute, $value, $fail) {
                     $allowedMimes = [
                         'application/pdf',
-                        'application/msword',
-                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                        'application/vnd.ms-excel',
-                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         'image/jpeg',
                         'image/png',
                     ];
                     $mime = $value->getMimeType();
                     if (! in_array($mime, $allowedMimes, true)) {
-                        $fail('Format file tidak diizinkan. Gunakan PDF, DOC, DOCX, XLS, XLSX, JPG, atau PNG.');
+                        $fail('Format file tidak diizinkan. Gunakan PDF, JPG, atau PNG.');
                     }
                 },
             ],
@@ -591,10 +705,6 @@ class CreatePayment extends Component
 
         $mimeToExtension = [
             'application/pdf' => 'pdf',
-            'application/msword' => 'doc',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
-            'application/vnd.ms-excel' => 'xls',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
             'image/jpeg' => 'jpg',
             'image/png' => 'png',
         ];
@@ -652,7 +762,8 @@ class CreatePayment extends Component
 
                 $data = [
                     'po_number' => $this->poNumber,
-                    'po_termin_type' => 'PO Non Termin',
+                    'po_type' => $this->poType,
+                    'po_termin_type' => $this->poType === 'PO Sewa' ? 'PO Termin' : 'PO Non Termin',
                     'vendor_code' => $this->vendorCode,
                     'vendor_name' => $this->vendorName,
                     'description' => $this->docDescription,
@@ -703,8 +814,8 @@ class CreatePayment extends Component
                     $document->esgRecords()->delete();
                 } else {
                     $data['optg_number'] = PaymentDocument::generateOptgNumber();
-                    $data['po_type'] = 'PO Standar';
-                    $data['po_termin_type'] = 'PO Non Termin';
+                    $data['po_type'] = $this->poType;
+                    $data['po_termin_type'] = $this->poType === 'PO Sewa' ? 'PO Termin' : 'PO Non Termin';
                     $data['status'] = $targetStatus;
                     $data['created_by'] = auth()->id();
                     $document = PaymentDocument::create($data);

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class WorkflowLog extends Model
 {
     public $timestamps = false;
-    protected $guarded = ['id'];
+    protected $guarded = ['*'];
 
     protected $fillable = [
         'payment_document_id',

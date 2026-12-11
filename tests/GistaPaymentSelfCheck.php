@@ -13,15 +13,15 @@ use Illuminate\Support\Facades\Route;
 echo "--- GISTA PAYMENT SELF-CHECK ---\n";
 
 // 1. Check Seeded Users
-$operator = User::where('email', 'operator@bca.co.id')->first();
+$operator = User::where('email', 'operator')->first();
 assert($operator !== null, "Operator user must exist");
 assert($operator->role === 'operator', "Operator role must be operator");
 
-$spv1 = User::where('email', 'spv1@bca.co.id')->first();
+$spv1 = User::where('email', 'spv1')->first();
 assert($spv1 !== null, "SPV 1 must exist");
 assert($spv1->isSpv1(), "User must identify as SPV 1");
 
-$spv2 = User::where('email', 'spv2@bca.co.id')->first();
+$spv2 = User::where('email', 'spv2')->first();
 assert($spv2 !== null, "SPV 2 must exist");
 assert($spv2->isSpv2(), "User must identify as SPV 2");
 echo "✓ Users and roles verified\n";

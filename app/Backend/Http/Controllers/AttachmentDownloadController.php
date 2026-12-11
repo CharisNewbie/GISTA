@@ -35,6 +35,32 @@ class AttachmentDownloadController extends Controller
         return $this->fileResponse($request, $attachment, inline: true);
     }
 
+    public function previewDraft(Request $request): Response|RedirectResponse
+    {
+        $path = (string) $request->query('path');
+        if (empty($path) || !str_starts_with($path, 'attachments/')) {
+            abort(404);
+        }
+
+        $disk = Storage::disk('local');
+        if (!$disk->exists($path)) {
+            abort(404);
+        }
+
+        $mimeType = $disk->mimeType($path) ?: 'application/octet-stream';
+        $name = basename($path);
+
+        if (in_array($mimeType, self::PREVIEWABLE_MIME_TYPES, true)) {
+            return $disk->response($path, $name, [
+                'Content-Type' => $mimeType,
+            ], 'inline');
+        }
+
+        return $disk->download($path, $name, [
+            'Content-Type' => $mimeType,
+        ]);
+    }
+
     private function fileResponse(Request $request, DocumentAttachment $attachment, bool $inline): Response|RedirectResponse
     {
         $document = PaymentDocument::findOrFail($attachment->payment_document_id);

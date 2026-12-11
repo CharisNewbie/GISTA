@@ -18,10 +18,16 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Idempotent: data inti sudah ada, cukup lengkapi dummy.
+        if (User::exists()) {
+            $this->call(DummyDataSeeder::class);
+            return;
+        }
+
         // 1. Users
         $operator = User::create([
             'name' => 'Operator Kanwil 1',
-            'email' => 'operator@bca.co.id',
+            'email' => 'operator',
             'password' => Hash::make('password'),
             'nip' => '97000074',
             'eselon' => 'S6',
@@ -32,7 +38,7 @@ class DatabaseSeeder extends Seeder
 
         $checker = User::create([
             'name' => 'Kabiro Pengadaan Logistik',
-            'email' => 'checker@bca.co.id',
+            'email' => 'checker',
             'password' => Hash::make('password'),
             'nip' => 'S30998031',
             'eselon' => 'S3 1',
@@ -43,7 +49,7 @@ class DatabaseSeeder extends Seeder
 
         $spv1 = User::create([
             'name' => 'Rupiyanto',
-            'email' => 'spv1@bca.co.id',
+            'email' => 'spv1',
             'password' => Hash::make('password'),
             'nip' => 'u932337',
             'eselon' => 'S4',
@@ -54,7 +60,7 @@ class DatabaseSeeder extends Seeder
 
         $spv2 = User::create([
             'name' => 'Yohanes Ade Marga Dwi Putra',
-            'email' => 'spv2@bca.co.id',
+            'email' => 'spv2',
             'password' => Hash::make('password'),
             'nip' => 'u063775',
             'eselon' => 'S7A',
@@ -281,5 +287,7 @@ class DatabaseSeeder extends Seeder
             'last_modified_by' => 'u932337 - Rupiyanto',
             'submitted_at' => now()->subHours(10),
         ]);
+
+        $this->call(DummyDataSeeder::class);
     }
 }

@@ -36,24 +36,24 @@ new #[Layout('layouts.guest')] class extends Component
     }
 }; ?>
 
-<div>
-    <div class="mb-4 text-sm text-gray-600">
+<div class="space-y-6">
+    <div class="border-b border-[var(--color-rule)] pb-5 text-sm leading-6 text-[color:var(--color-ink-2)]">
         {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
     </div>
 
     <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    <x-auth-session-status class="rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper-2)] px-3 py-2 text-sm text-[color:var(--color-ink)]" :status="session('status')" />
 
-    <form wire:submit="sendPasswordResetLink">
+    <form wire:submit="sendPasswordResetLink" class="space-y-5">
         <!-- Email Address -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input wire:model="email" id="email" class="block mt-1 w-full" type="email" name="email" required autofocus />
+            <x-input-label for="email" class="text-[color:var(--color-ink)]" :value="__('Email')" />
+            <x-text-input wire:model="email" id="email" class="app-input mt-1.5 block w-full" type="email" name="email" required autofocus />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
+        <div>
+            <x-primary-button type="submit" class="app-button w-full">
                 {{ __('Email Password Reset Link') }}
             </x-primary-button>
         </div>

@@ -88,4 +88,14 @@ class User extends Authenticatable
             && $this->delegate_end !== null
             && now()->between($this->delegate_start, $this->delegate_end);
     }
+
+    /** @return \Illuminate\Support\Collection<int, int> */
+    public static function activeDelegatorIdsFor(int $userId)
+    {
+        return static::query()
+            ->where('delegate_to_user_id', $userId)
+            ->where('delegate_start', '<=', now())
+            ->where('delegate_end', '>=', now())
+            ->pluck('id');
+    }
 }

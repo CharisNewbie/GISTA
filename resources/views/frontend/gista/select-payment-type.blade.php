@@ -1,48 +1,54 @@
-<div class="max-w-4xl mx-auto py-8">
-    <!-- Back Button & Title (PDF Page 7) -->
-    <div class="flex items-center space-x-3 mb-6">
-        <a href="{{ route('payment.index') }}" class="inline-flex items-center p-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-slate-600 hover:bg-gista-50 active:scale-[0.98] transition-all duration-150">
+<div class="app-page max-w-4xl space-y-5">
+    <header class="app-toolbar flex items-center gap-3">
+        <a href="{{ route('payment.index') }}" class="app-button app-button--quiet inline-flex p-2" aria-label="Kembali ke daftar pembayaran">
             <x-icon name="arrow-left" class="w-4 h-4" />
         </a>
         <div>
-            <h2 class="text-xl font-bold text-slate-800">Jenis Pembayaran</h2>
-            <p class="text-xs text-slate-500">Pilih jenis pembayaran yang Anda inginkan</p>
+            <h2 class="text-xl font-bold text-slate-800">Jenis pembayaran</h2>
+            <p class="mt-0.5 text-sm text-slate-500">Pilih jenis pembayaran yang Anda inginkan</p>
         </div>
-    </div>
+    </header>
 
-    <!-- 3 Payment Option Cards (PDF Page 7) -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <!-- Option 1: PO Register -->
-        <div class="bg-white rounded-2xl border border-gista-200 p-8 flex flex-col items-center text-center opacity-60 hover:opacity-100 transition cursor-not-allowed">
-            <div class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-500 mb-6 shadow-sm">
-                <x-icon name="clipboard" class="w-8 h-8" />
+        <a href="{{ route('payment.create', ['type' => 'register']) }}" class="app-panel p-5 flex flex-col justify-between border border-gista-200 hover:border-gista-600">
+            <div>
+                <div class="w-10 h-10 rounded-lg bg-gista-100 flex items-center justify-center text-gista-700 mb-4">
+                    <x-icon name="clipboard" class="w-5 h-5" />
+                </div>
+                <h3 class="font-bold text-slate-800 text-sm mb-1">Pembayaran PO register</h3>
+                <p class="text-xs text-slate-500">Pembayaran pengadaan barang terdaftar</p>
             </div>
-            <h3 class="font-bold text-slate-700 text-sm mb-1">Pembayaran PO Register</h3>
-            <p class="text-[11px] text-slate-500">Pembayaran pengadaan barang terdaftar</p>
-        </div>
+            <span class="mt-6 text-xs font-semibold text-gista-700">Pilih jenis ini &rarr;</span>
+        </a>
 
         <!-- Option 2: PO Standar (Active / Recommended) -->
-        <a href="{{ route('payment.create') }}" class="group bg-white rounded-2xl border-2 border-gista-600 p-8 flex flex-col items-center text-center shadow-sm hover:shadow-md hover:border-gista-700 active:scale-[0.99] transition-all duration-150 relative">
-            <span class="absolute -top-3 px-3 py-0.5 rounded-full bg-gista-700 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
-                Rekomendasi
-            </span>
-            <div class="w-16 h-16 rounded-2xl bg-gista-50 border border-gista-100 flex items-center justify-center text-gista-700 mb-6 shadow-sm group-hover:bg-gista-600 group-hover:text-white transition-colors duration-150">
-                <x-icon name="document-text" class="w-8 h-8" />
+        <a href="{{ route('payment.create') }}" class="app-panel p-5 flex flex-col justify-between border border-gista-200 hover:border-gista-600 relative">
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <div class="w-10 h-10 rounded-lg bg-gista-100 flex items-center justify-center text-gista-700">
+                        <x-icon name="document-text" class="w-5 h-5" />
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-gista-100 text-gista-800 text-xs font-semibold">
+                        Rekomendasi
+                    </span>
+                </div>
+                <h3 class="font-bold text-slate-800 text-base mb-1">Pembayaran PO standar</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">Pengajuan tagihan pengadaan barang & jasa berbasis PO Standard (POST)</p>
             </div>
-            <h3 class="font-bold text-slate-800 text-base mb-1">Pembayaran PO Standar</h3>
-            <p class="text-[11px] text-slate-500 mb-5 leading-relaxed">Pengajuan tagihan pengadaan barang & jasa berbasis PO Standard (POST)</p>
-            <span class="inline-flex items-center px-4 py-2 bg-gista-600 group-hover:bg-gista-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors duration-150">
-                Pilih Jenis Ini &rarr;
-            </span>
+            <span class="mt-6 text-xs font-semibold text-gista-700">Pilih jenis ini &rarr;</span>
         </a>
 
         <!-- Option 3: PO Sewa -->
-        <div class="bg-white rounded-2xl border border-gista-200 p-8 flex flex-col items-center text-center opacity-60 hover:opacity-100 transition cursor-not-allowed">
-            <div class="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center text-slate-500 mb-6 shadow-sm">
-                <x-icon name="building" class="w-8 h-8" />
+        <a href="{{ route('payment.create', ['type' => 'sewa']) }}" class="app-panel p-5 flex flex-col justify-between border border-gista-200 hover:border-gista-600">
+            <div>
+                <div class="w-10 h-10 rounded-lg bg-gista-100 flex items-center justify-center text-gista-700 mb-4">
+                    <x-icon name="building" class="w-5 h-5" />
+                </div>
+                <h3 class="font-bold text-slate-700 text-sm mb-1">Pembayaran PO sewa</h3>
+                <p class="text-xs text-slate-500">Pembayaran termin sewa gedung & alat</p>
             </div>
-            <h3 class="font-bold text-slate-700 text-sm mb-1">Pembayaran PO Sewa</h3>
-            <p class="text-[11px] text-slate-500">Pembayaran termin sewa gedung & alat</p>
-        </div>
+            <span class="mt-6 text-xs font-semibold text-gista-700">Pilih jenis ini &rarr;</span>
+        </a>
     </div>
 </div>

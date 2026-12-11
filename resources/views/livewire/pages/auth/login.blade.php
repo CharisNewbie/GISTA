@@ -30,75 +30,58 @@ new #[Layout('layouts.guest')] class extends Component
     }
 }; ?>
 
-<div>
+<div class="space-y-6">
     <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    <x-auth-session-status class="rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper-2)] px-3 py-2 text-sm text-[color:var(--color-ink)]" :status="session('status')" />
 
-    <h2 class="text-2xl font-bold text-gray-900 mb-1">BCA Logistic Assistant</h2>
-    <p class="text-xs text-gray-500 mb-4">PAYDUE &mdash; Pembayaran Eksternal V.1.0</p>
+    <header class="border-b border-[var(--color-rule)] pb-5">
+        <h2 class="text-2xl font-semibold text-[color:var(--color-ink)]">Logistics Assistant</h2>
+        <p class="mt-1 text-sm text-[color:var(--color-muted)]">Pembayaran Eksternal V.1.0</p>
+    </header>
 
     <!-- Quick Demo Logins -->
-    <div class="mb-5 p-3 bg-gista-50 border border-gista-200 rounded-xl space-y-2">
-        <p class="text-[10px] font-bold text-gista-800 uppercase tracking-wider">Quick Login Demo (Password: password)</p>
-        <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" wire:click="quickLogin('operator@bca.co.id')" class="px-2 py-1 text-[11px] bg-white border border-gista-200 hover:bg-gista-100 rounded text-gista-900 font-semibold text-left truncate">
+    <section class="space-y-3 border-b border-[var(--color-rule)] pb-5" aria-label="Quick login demo">
+        <p class="text-sm font-medium text-[color:var(--color-ink-2)]">Quick Login Demo (Password: password)</p>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button type="button" wire:click="quickLogin('operator')" class="app-button--quiet min-w-0 justify-start text-left">
                 1. Operator (Input)
             </button>
-            <button type="button" wire:click="quickLogin('checker@bca.co.id')" class="px-2 py-1 text-[11px] bg-white border border-gista-200 hover:bg-gista-100 rounded text-gista-900 font-semibold text-left truncate">
+            <button type="button" wire:click="quickLogin('checker')" class="app-button--quiet min-w-0 justify-start text-left">
                 2. Checker (Review)
             </button>
-            <button type="button" wire:click="quickLogin('spv1@bca.co.id')" class="px-2 py-1 text-[11px] bg-white border border-gista-200 hover:bg-gista-100 rounded text-gista-900 font-semibold text-left truncate">
+            <button type="button" wire:click="quickLogin('spv1')" class="app-button--quiet min-w-0 justify-start text-left">
                 3. SPV 1 (Unit Kerja)
             </button>
-            <button type="button" wire:click="quickLogin('spv2@bca.co.id')" class="px-2 py-1 text-[11px] bg-white border border-gista-200 hover:bg-gista-100 rounded text-gista-900 font-semibold text-left truncate">
+            <button type="button" wire:click="quickLogin('spv2')" class="app-button--quiet min-w-0 justify-start text-left">
                 4. SPV 2 (Biro Payment)
             </button>
         </div>
-    </div>
+    </section>
 
-    <form wire:submit="login">
+    <form wire:submit="login" class="space-y-5">
         <!-- Email Address -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input wire:model="form.email" id="email" class="block mt-1 w-full" type="email" name="email" required autofocus autocomplete="username" />
+            <x-input-label for="email" class="text-[color:var(--color-ink)]" :value="__('User ID')" />
+            <x-text-input wire:model="form.email" id="email" class="app-input mt-1.5 block w-full" type="text" name="email" required autofocus autocomplete="username" />
             <x-input-error :messages="$errors->get('form.email')" class="mt-2" />
         </div>
 
         <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        <div>
+            <x-input-label for="password" class="text-[color:var(--color-ink)]" :value="__('Password')" />
 
-            <x-text-input wire:model="form.password" id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
+            <x-text-input wire:model="form.password" id="password" class="app-input mt-1.5 block w-full"
+                          type="password"
+                          name="password"
+                          required autocomplete="current-password" />
 
             <x-input-error :messages="$errors->get('form.password')" class="mt-2" />
         </div>
 
-        <!-- Remember Me -->
-        <div class="flex items-center justify-between mt-4">
-            <label for="remember" class="inline-flex items-center">
-                <input wire:model="form.remember" id="remember" type="checkbox" class="rounded border-gray-300 text-gista-600 shadow-sm focus:ring-gista-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-
-            @if (Route::has('password.request'))
-                <a class="text-sm text-gista-600 hover:text-gista-800 font-medium" href="{{ route('password.request') }}" wire:navigate>
-                    {{ __('Forgot password?') }}
-                </a>
-            @endif
-        </div>
-
-        <div class="mt-6">
-            <x-primary-button class="w-full justify-center">
+        <div>
+            <x-primary-button type="submit" class="app-button w-full">
                 {{ __('Sign In') }}
             </x-primary-button>
         </div>
-
-        <p class="mt-6 text-center text-sm text-gray-500">
-            Don't have an account?
-            <a href="{{ route('register') }}" class="text-gista-600 hover:text-gista-800 font-semibold" wire:navigate>Sign up</a>
-        </p>
     </form>
 </div>

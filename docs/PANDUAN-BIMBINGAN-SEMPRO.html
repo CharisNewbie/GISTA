@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<style>
+@page { size: A4; margin: 2cm; }
+body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5; color:#111; margin:2cm; }
+h1 { font-size: 16pt; } h2 { font-size: 14pt; } h3 { font-size: 12.5pt; }
+h1,h2,h3 { page-break-after: avoid; }
+table { border-collapse: collapse; width:100%; font-size:11pt; margin: 8px 0; }
+th,td { border:1px solid #555; padding:4px 6px; vertical-align:top; }
+th { background:#eee; }
+blockquote { border-left:4px solid #888; margin:8px 0; padding:4px 12px; background:#f7f7f7; }
+code { background:#f3f3f3; padding:1px 4px; }
+pre { background:#f3f3f3; padding:8px; white-space:pre-wrap; }
+hr { border:0; border-top:1px solid #aaa; margin:12px 0; }
+li { margin-left: 1.2cm; }
+</style></head><body><h1>Panduan Persiapan Bimbingan &amp; Seminar Proposal (GISTA / PAYDUE)</h1>
+<br>
+<p>Dokumen ini merangkum seluruh materi persiapan bimbingan, daftar bagian kosong pada template Tugas Akhir, penjelasan teknis algoritma <strong>Finite State Machine (FSM)</strong>, detail pengujian project, serta daftar pertanyaan penguji beserta jawabannya.</p>
+<br>
+<hr>
+<br>
+<h2>1. Checklist Kesiapan Project Sebelum Bimbingan / Demo</h2>
+<br>
+<li><strong>Rapikan Git:</strong> Saat ini ada 20+ file yang dimodifikasi dan belum di-commit (fitur rental &amp; update UI). Commit atau rapikan sebelum demo agar status fitur jelas.</li>
+<li><strong>Aktifkan Test Runner:</strong> Pastikan <code>composer install</code> (tanpa <code>--no-dev</code>) sudah dijalankan agar <code>php artisan test</code> / <code>./vendor/bin/phpunit</code> bisa dieksekusi untuk bukti Lampiran D.</li>
+<li><strong>Siapkan Akun Demo Tiap Role:</strong> Gunakan akun demo untuk 4 role (<code>operator</code>, <code>checker</code>, <code>spv1</code>, <code>spv2</code>) atau route <code>/demo/switch-role/{role}</code> (hanya aktif di environment <code>local</code>).</li>
+<li><strong>Hafalkan Poin Kunci:</strong></li>
+<li><strong>4 Role:</strong> <code>Operator</code>, <code>Checker</code>, <code>SPV1</code>, <code>SPV2</code>.</li>
+<li><strong>7 Status FSM:</strong> <code>Draft</code>, <code>Waiting for Checker</code>, <code>Waiting for Approval 1</code>, <code>Waiting for Approval 2</code>, <code>Correction</code>, <code>Pending</code>, <code>Approved</code>.</li>
+<li><strong>3 Indikator Uji:</strong> <code>I1</code> (ketepatan transisi sah), <code>I2</code> (penolakan transisi tidak sah), <code>I3</code> (kelengkapan <code>workflow_logs</code>).</li>
+<br>
+<hr>
+<br>
+<h2>2. Bagian Kosong di Template TA yang Wajib Diisi</h2>
+<br>
+<li><strong>Bagian Awal:</strong> Tanggal persetujuan/sidang, kota, status luaran artikel, tabel 8 luaran fungsional (screenshot Dashboard, Inbox, Report, Bukti Bayar), tautan repositori/aplikasi, dan tautan mockup.</li>
+<li><strong>Bab III:</strong> Jadwal penelitian (Tabel 3.1 &amp; 3.2), spesifikasi perangkat/macOS/MAMP/MySQL (Tabel 3.4), dan pembagian tugas spesifik Arwis, Michael, dan Charis (Tabel 3.6).</li>
+<li><strong>Bab IV (Masih Kosong 100%):</strong> Kondisi awal, diagram perancangan (Use Case, Activity, Class Diagram, ERD), screenshot &amp; cuplikan kode (<code>PaymentDocument::canBeActedOnBy()</code> dan <code>PaymentDisplay::confirmAction()</code>), hasil pengujian (<code>I1</code>–<code>I3</code>), pembahasan, dan realisasi kontribusi.</li>
+<li><strong>Bab V (Masih Kosong 100%):</strong> Kesimpulan (menjawab 3 rumusan masalah berdasarkan Bab IV) dan saran spesifik sesuai keterbatasan.</li>
+<li><strong>Lampiran:</strong></li>
+<li><strong>Lampiran C:</strong> Tautan repositori &amp; langkah menjalankan aplikasi.</li>
+<li><strong>Lampiran D:</strong> Log/screenshot hasil pengujian otomatis &amp; manual.</li>
+<li><strong>Lampiran E:</strong> Kontribusi individual tiap anggota (disertai bukti commit/modul).</li>
+<li><strong>Lampiran F:</strong> Catatan bimbingan dengan dosen pembimbing (Tri Nur Arifin, ST., MMSI.).</li>
+<li><strong>Lampiran G:</strong> Naskah artikel jurnal.</li>
+<br>
+<hr>
+<br>
+<h2>3. Penjelasan Inti Algoritma FSM (Untuk Pemaparan)</h2>
+<br>
+<li><strong>Fungsi untuk sistem:</strong> Sebagai mesin pengatur alur kerja (<em>workflow engine</em>) agar persetujuan dokumen pembayaran berjalan tertib, berurutan, dan tidak melompati SOP.</li>
+<li><strong>Penerapannya:</strong> Mengevaluasi dan memutuskan apakah dokumen boleh berpindah status berdasarkan kombinasi <strong>Status dokumen saat ini + Peran user (Role) + Hak penugasan</strong>.</li>
+<li><strong>Data yang diuji:</strong> Data simulasi/demonstrasi tagihan eksternal (data vendor, nomor PO, rincian biaya, pajak, nominal, dan lampiran) melalui matriks skenario transisi sah dan tidak sah.</li>
+<li><strong>Seberapa berguna:</strong> Sangat berguna. Mencegah dokumen diproses pihak tidak berwenang (<em>broken access control</em>) dan mencegah perpindahan status ilegal lewat manipulasi request.</li>
+<li><strong>Bagian mana digunakan:</strong> Di sisi backend Laravel pada model <code>app/Backend/Models/PaymentDocument.php</code> (<code>canBeActedOnBy()</code>) dan eksekusi aksi pada komponen Livewire <code>app/Backend/Livewire/Gista/PaymentDisplay.php</code> (<code>confirmAction()</code>).</li>
+<li><strong>Cara kerja:</strong></li>
+<li>User menekan tombol aksi (<code>submit</code>, <code>approve</code>, <code>reject</code>, <code>pending</code>, <code>resubmit</code>).</li>
+<li>Sistem mengecek <strong>Guard Condition</strong> (apakah role sesuai dan dokumen memang ditugaskan ke user tersebut).</li>
+<li>Sistem mengevaluasi <strong>Fungsi Transisi ($\delta : Q \times \Sigma \to Q$)</strong> pada tabel transisi.</li>
+<li>Jika valid, status dokumen diperbarui ke status tujuan dan dicatat ke <code>workflow_logs</code>. Jika tidak valid, tindakan ditolak tanpa mengubah data.</li>
+<li><strong>Alasan dipilih:</strong> Alur approval GISTA bersifat <strong>linier/satu jalur aktif</strong> dengan <strong>jumlah status berhingga</strong> dan aturan transisi yang <strong>deterministik</strong> (bukan proses paralel kompleks yang butuh Jaringan Petri atau prediksi berbasis Machine Learning).</li>
+<li><strong>Latar belakang &amp; Tujuan:</strong> Mengatasi risiko pengelolaan manual (proses di luar urutan, jejak riwayat tersebar, dan risiko <em>broken access control</em> OWASP Top 10) dengan menerapkan FSM untuk menjamin ketepatan transisi sah (<code>I1</code>), penolakan transisi ilegal (<code>I2</code>), dan kelengkapan log (<code>I3</code>).</li>
+<br>
+<hr>
+<br>
+<h2>4. Detail Pengujian Project GISTA</h2>
+<br>
+<h3>Metode Pengujian</h3>
+<li><strong>White-Box / Feature Test Otomatis (Laravel PHPUnit):</strong> Menguji logika transisi, database, dan kontrol akses secara terisolasi menggunakan trait <code>RefreshDatabase</code>.</li>
+<li><strong>Black-Box / Pengujian Fungsional Manual:</strong> Menguji skenario matriks kasus uji melalui antarmuka (klik tombol aksi, validasi input, dan tampilan log) pada <strong>Varian A</strong> (dengan FSM) dan <strong>Varian B</strong> (hanya pembatasan role pada route).</li>
+<br>
+<h3>Cakupan Test yang Sudah Ada di <code>tests/Feature/</code></h3>
+<li><strong><code>GistaWorkflowTest.php</code>:</strong></li>
+<li>Operator submit PO $\to$ <code>Waiting for Approval 1</code>.</li>
+<li>SPV1 approve $\to$ <code>Waiting for Approval 2</code> + verifikasi <code>workflow_logs</code>.</li>
+<li>SPV2 approve $\to$ <code>Approved</code> (<code>Completed</code>).</li>
+<li>SPV1/SPV2 reject $\to$ <code>Correction</code>.</li>
+<li>Halaman <code>BuktiBayar</code> dan teks terbilang.</li>
+<li><strong><code>GistaSecurityTest.php</code>:</strong></li>
+<li>Operator tidak bisa mengakses dokumen/bukti bayar milik Operator lain.</li>
+<li>SPV1 tidak bisa approve dokumen milik SPV1 lain.</li>
+<li>Inbox Checker &amp; PaymentList Operator hanya menampilkan dokumen sesuai haknya.</li>
+<li>Download &amp; preview lampiran menolak user yang tidak berwenang.</li>
+<li>Validasi role approver saat <code>CreatePayment</code>.</li>
+<li><strong><code>EditPaymentSmokeTest.php</code>:</strong></li>
+<li>Render halaman edit mode perbaikan saat status <code>Correction</code>.</li>
+<br>
+<h3>Catatan Celah / Ketidakselarasan Kode vs Tabel 3.3 (Wajib Diwaspadai!)</h3>
+<li><strong>Aksi <code>pending</code> di <code>PaymentDisplay::confirmAction()</code>:</strong> Saat ini di kode belum ada pengecekan khusus bahwa <code>pending</code> hanya boleh dilakukan oleh <code>SPV2</code>, sehingga <code>Checker</code>/<code>SPV1</code> masih berpotensi lolos menjalankan aksi <code>pending</code>. <em>(Perlu diselaraskan agar sesuai Tabel 3.3).</em></li>
+<li><strong>Aksi <code>reject</code> dari status <code>Pending</code>:</strong> Di kode (<code>PaymentDocument::canBeActedOnBy()</code> dan <code>PaymentDisplay::confirmAction()</code>), SPV2 boleh me-<code>reject</code> dokumen berstatus <code>Pending</code> ke <code>Correction</code>. Pastikan Tabel 3.3 di dokumen TA juga mencantumkan status <code>Pending</code> pada baris <code>reject</code> (atau batasi di kode agar sama).</li>
+<li><strong><code>DB::transaction</code>:</strong> Sudah diterapkan pada saat submit dokumen di <code>CreatePayment</code>, namun pada <code>PaymentDisplay::confirmAction()</code> saat ini belum dibungkus <code>DB::transaction()</code>. <strong>Jangan mengklaim <code>confirmAction()</code> sudah memakai <code>DB::transaction()</code> sebelum kodenya ditambahkan.</strong></li>
+<li><strong>Skenario uji yang masih perlu ditambahkan untuk melengkapi matriks:</strong></li>
+<li>Alur <code>Checker</code> (<code>Waiting for Checker</code> $\to$ approve/reject).</li>
+<li>Alur <code>Pending</code> (pending oleh SPV2, approve/reject dari <code>Pending</code>) dan <code>Resubmit</code> dari <code>Correction</code>.</li>
+<li>Transisi ilegal lengkap (Operator mencoba approve, Checker/SPV1 mencoba pending, reject tanpa alasan, aksi pada status <code>Approved</code>).</li>
+<li>Pengujian fitur delegasi (<code>delegate_to_user_id</code>).</li>
+<br>
+<hr>
+<br>
+<h2>5. Kumpulan Pertanyaan Penguji Sempro &amp; Jawaban Siap Pakai</h2>
+<br>
+<h3>A. Orisinalitas, Metode &amp; Algoritma</h3>
+<li><strong>Apa bedanya sistem ini dengan aplikasi approval/CRUD biasa? Kenapa pakai FSM?</strong>  </li>
+<p>   <em>Jawaban:</em> Aplikasi biasa sering hanya menyimpan label status tanpa aturan transisi tegas di backend, sehingga rawan manipulasi alur (misal melompati approval lewat URL). Dengan FSM, setiap perpindahan status diatur secara deterministik menggunakan fungsi transisi ($\delta$) dan guard peran/penugasan, sehingga tindakan ilegal otomatis ditolak dan tercatat di <code>workflow_logs</code>.</p>
+<br>
+<li><strong>Kenapa pakai FSM, bukan Machine Learning atau Algoritma Genetik?</strong>  </li>
+<p>   <em>Jawaban:</em> Karena kasus ini bukan prediksi atau optimasi, melainkan pengendalian workflow SOP perusahaan yang aturannya pasti, linier, dan statusnya berhingga. FSM paling tepat untuk menjamin konsistensi aturan bisnis secara deterministik 100%.</p>
+<br>
+<li><strong>Bagaimana jika ke depan status bertambah atau alur menjadi paralel? Apakah FSM masih sanggup?</strong>  </li>
+<p>   <em>Jawaban:</em> Untuk alur satu jalur aktif saat ini, FSM sangat tepat dan rapi. Jika ke depan dibutuhkan persetujuan paralel (<em>multiple approver</em> bersamaan), sesuai tinjauan pustaka di Bab II, model ini dapat ditingkatkan ke <em>Statecharts</em> atau <em>Jaringan Petri</em>.</p>
+<br>
+<li><strong>Mengapa menggunakan metode pengembangan SDLC terstruktur?</strong>  </li>
+<p>   <em>Jawaban:</em> Agar setiap tahapan dari analisis kebutuhan (SRS), perancangan tabel transisi FSM, implementasi kode, hingga pengujian matriks kasus uji dapat dilacak secara sistematis (<em>requirements traceability</em>).</p>
+<br>
+<h3>B. Studi Kasus, Batasan &amp; Perbandingan</h3>
+<li><strong>Studi kasus menyebut PT Bank Central Asia Tbk, apakah mengambil data dan wawancara langsung?</strong>  </li>
+<p>   <em>Jawaban:</em> Penelitian ini adalah <strong>studi kasus simulasi</strong> menggunakan data demonstrasi (dummy) di lingkungan lokal akademik, bukan mengambil data operasional perusahaan. Batasan penelitian ditegaskan pada pengujian fungsionalitas dan logika FSM di lingkungan uji, bukan integrasi produksi bank.</p>
+<br>
+<li><strong>Kenapa harus membandingkan Varian A (FSM) dan Varian B (tanpa FSM)?</strong>  </li>
+<p>   <em>Jawaban:</em> Varian B menjadi kelompok kontrol untuk membuktikan secara empiris bahwa pembatasan role pada route saja tidak cukup mencegah transisi ilegal. Dengan pembanding, efektivitas FSM pada indikator <code>I2</code> dan <code>I3</code> dapat dibuktikan secara terukur.</p>
+<br>
+<li><strong>Apa perbedaan penelitian TA ini dengan project Capstone kemarin?</strong>  </li>
+<p>   <em>Jawaban:</em> Prototipe awal dibuat di Capstone, namun diagram FSM belum selaras dengan kode, belum ada varian pembanding, dan 9 kasus uji belum dijalankan. Fokus TA ini adalah formalisasi FSM, penyelarasan kode dan spesifikasi, pembangunan varian pembanding, serta pengujian menyeluruh hingga terukur indikator <code>I1</code>–<code>I3</code>.</p>
+<br>
+<h3>C. Pengujian, Teknis Kode &amp; Keamanan</h3>
+<li><strong>Bagaimana cara membuktikan implementasi FSM sudah benar?</strong>  </li>
+<p>   <em>Jawaban:</em> Melalui matriks kasus uji skenario sah dan tidak sah pada pengujian otomatis (<code>tests/Feature/</code>) dan pengujian manual, dengan mengukur <code>I1</code> (ketepatan transisi sah), <code>I2</code> (penolakan transisi ilegal), dan <code>I3</code> (kelengkapan workflow log) terhadap Tabel 3.3 dengan target 100%.</p>
+<br>
+<li><strong>Kenapa memakai <code>RefreshDatabase</code> pada pengujian otomatis?</strong>  </li>
+<p>   <em>Jawaban:</em> Agar setiap kasus uji berjalan pada kondisi basis data yang bersih, terisolasi, dan dapat diulang (<em>repeatable</em>) tanpa dipengaruhi sisa data uji sebelumnya.</p>
+<br>
+<li><strong>Apakah file lampiran (invoice/faktur) aman jika seseorang tahu URL-nya?</strong>  </li>
+<p>    <em>Jawaban:</em> Aman, karena file disimpan di private storage Laravel dan diakses melalui <code>AttachmentDownloadController</code> yang memvalidasi login, role, serta hak akses user terhadap dokumen tersebut.</p>
+<br>
+<li><strong>Apa bedanya status <code>Pending</code> dan <code>Correction</code>? Kenapa dipisah?</strong>  </li>
+<p>    <em>Jawaban:</em> <code>Correction</code> terjadi saat dokumen ditolak (butuh perbaikan oleh Operator lalu di-resubmit). <code>Pending</code> dilakukan khusus oleh SPV2 untuk menunda proses pembayaran sementara tanpa mengembalikan dokumen ke Operator.</p>
+<br>
+<li><strong>Kenapa status akhir FSM berhenti di <code>Approved</code>, padahal prosesnya sampai dibayar?</strong>  </li>
+<p>    <em>Jawaban:</em> Status alur persetujuan dipisahkan agar FSM tetap bersih. Setelah dokumen berstatus <code>Approved</code>, status pencairan dana dikelola terpisah pada atribut <code>payment_status</code> melalui fungsi <code>markAsPaid()</code> oleh SPV2.</p>
+<br>
+<li><strong>Di mana logika FSM diletakkan dan apa fungsi <code>workflow_logs</code>?</strong>  </li>
+<p>    <em>Jawaban:</em> Logika guard FSM dienkapsulasi di model <code>PaymentDocument</code> (<code>canBeActedOnBy()</code>), sehingga konsisten dan mudah diuji. Sedangkan <code>workflow_logs</code> berfungsi sebagai <em>audit trail</em> untuk mencatat kronologi pelaku, status, alasan, dan waktu setiap transaksi.</p>
+<br>
+<li><strong>Bagaimana menangani keamanan dasar seperti SQL Injection dan CSRF?</strong>  </li>
+<p>    <em>Jawaban:</em> Menggunakan Laravel Eloquent ORM (<em>parameterized query</em>) untuk mencegah SQL Injection, proteksi <code>@csrf</code> bawaan Laravel/Livewire, serta <code>RateLimiter</code> pada aksi persetujuan.</p>
+<br>
+<li><strong>Bagaimana pembagian kerja anggota kelompok agar tidak dikira dikerjakan satu orang?</strong>  </li>
+<p>    <em>Jawaban:</em> Pembagian tugas dipisahkan tegas per modul (misal: Modul Pengajuan &amp; UI Blade/Tailwind, Modul Backend FSM/Security &amp; Testing, serta Modul Dashboard/Report &amp; Dokumentasi) dan dibuktikan dengan riwayat commit Git serta Lampiran E (Kontribusi Individual).</p>
+<br>
+<hr>
+<br>
+<h3>Kalimat Penyelamat Saat Terjebak Pertanyaan di Luar Scope</h3>
+<blockquote><em>&quot;Mohon maaf Pak/Bu, saat ini fokus penelitian kami adalah pada pengendalian dan verifikasi transisi status menggunakan FSM pada lingkungan simulasi. Untuk aspek tersebut memang berada di luar batasan penelitian saat ini dan akan kami catat sebagai saran pengembangan pada Bab V.&quot;</em></blockquote>
+<br></body></html>

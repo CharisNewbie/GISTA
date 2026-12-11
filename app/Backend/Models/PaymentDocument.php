@@ -13,13 +13,17 @@ class PaymentDocument extends Model
 {
     use SoftDeletes;
 
-    protected $guarded = ['id'];
+    protected $guarded = ['*'];
 
     protected $fillable = [
         'optg_number',
         'po_type',
         'po_number',
         'po_termin_type',
+        'rental_contract_number',
+        'rental_period',
+        'rental_term_number',
+        'rental_term_amount',
         'vendor_code',
         'vendor_name',
         'description',
@@ -74,6 +78,7 @@ class PaymentDocument extends Model
             'due_date' => 'date',
             'requested_due_date' => 'date',
             'vendor_invoice_date' => 'date',
+            'rental_term_amount' => 'decimal:2',
             'has_due_date_request' => 'boolean',
             'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
@@ -97,7 +102,7 @@ class PaymentDocument extends Model
      *
      * - SPV 2 / Biro Payment : semua dokumen
      * - Operator             : hanya dokumen yang ia buat
-     * - Checker / SPV 1      : hanya dokumen yang ditugaskan kepadanya
+     * - Checker / SPV 1      : hanya dokumen yang ditugaskan kepadanya (termasuk delegasi aktif)
      */
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
@@ -109,10 +114,16 @@ class PaymentDocument extends Model
             return $query;
         }
 
-        return $query->where(function (Builder $q) use ($user) {
+        $delegatorIds = User::activeDelegatorIdsFor($user->id);
+
+        return $query->where(function (Builder $q) use ($user, $delegatorIds) {
             $q->where('created_by', $user->id)
               ->orWhere('spv1_id', $user->id)
               ->orWhere('checker_id', $user->id);
+            if ($delegatorIds->isNotEmpty()) {
+                $q->orWhereIn('spv1_id', $delegatorIds)
+                  ->orWhereIn('checker_id', $delegatorIds);
+            }
         });
     }
 
@@ -129,9 +140,14 @@ class PaymentDocument extends Model
             return true;
         }
 
-        return $user->id === $this->created_by
-            || $user->id === $this->spv1_id
-            || $user->id === $this->checker_id;
+        if ($user->id === $this->created_by || $user->id === $this->spv1_id || $user->id === $this->checker_id) {
+            return true;
+        }
+
+        $delegatorIds = User::activeDelegatorIdsFor($user->id);
+
+        return $delegatorIds->isNotEmpty()
+            && ($delegatorIds->contains($this->spv1_id) || $delegatorIds->contains($this->checker_id));
     }
 
     /**
@@ -162,6 +178,38 @@ class PaymentDocument extends Model
             'Pending' => $user->isSpv2(),
             default => false,
         };
+    }
+
+    /** Dokumen yang menunggu aksi user ini (inbox). */
+    public function scopeInboxFor(Builder $query, ?User $user): Builder
+    {
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $delegatorIds = User::activeDelegatorIdsFor($user->id);
+
+        if ($user->isChecker()) {
+            return $query->where('status', 'Waiting for Checker')
+                ->where(function (Builder $q) use ($user, $delegatorIds) {
+                    $q->where('checker_id', $user->id);
+                    if ($delegatorIds->isNotEmpty()) {
+                        $q->orWhereIn('checker_id', $delegatorIds);
+                    }
+                });
+        }
+
+        if ($user->isSpv1()) {
+            return $query->where('status', 'Waiting for Approval 1')
+                ->where(function (Builder $q) use ($user, $delegatorIds) {
+                    $q->where('spv1_id', $user->id);
+                    if ($delegatorIds->isNotEmpty()) {
+                        $q->orWhereIn('spv1_id', $delegatorIds);
+                    }
+                });
+        }
+
+        return $query->whereRaw('1 = 0');
     }
 
     public function creator(): BelongsTo

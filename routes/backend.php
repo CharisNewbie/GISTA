@@ -1,14 +1,5 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Backend Routes — GISTA Payment
-|--------------------------------------------------------------------------
-| Semua route bisnis/fitur GISTA (Livewire full-page components, download
-| lampiran, inbox approval, dashboard, report) dipisahkan dari route umum
-| di routes/web.php agar struktur frontend/backend lebih rapi.
-*/
-
 use App\Backend\Http\Controllers\AttachmentDownloadController;
 use App\Backend\Livewire\Gista\BuktiBayar;
 use App\Backend\Livewire\Gista\CreatePayment;
@@ -35,11 +26,15 @@ Route::middleware(['auth'])->group(function () {
     // 2. Secure attachment download (private storage, authorization-checked)
     Route::get('/attachments/{attachment}', AttachmentDownloadController::class)
         ->name('attachments.download')
-        ->middleware('check.role:operator,checker,spv1,spv2');
+        ->middleware(['check.role:operator,checker,spv1,spv2', 'throttle:60,1']);
 
     Route::get('/attachments/{attachment}/preview', [AttachmentDownloadController::class, 'preview'])
         ->name('attachments.preview')
-        ->middleware('check.role:operator,checker,spv1,spv2');
+        ->middleware(['check.role:operator,checker,spv1,spv2', 'throttle:60,1']);
+
+    Route::get('/attachments-draft/preview', [AttachmentDownloadController::class, 'previewDraft'])
+        ->name('attachments.preview-draft')
+        ->middleware(['check.role:operator', 'throttle:60,1']);
 
     // 3. Inbox Approval (Checker / SPV 1)
     Route::get('/inbox', Inbox::class)->name('inbox')->middleware('check.role:checker,spv1');

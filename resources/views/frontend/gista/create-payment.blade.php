@@ -1,4 +1,52 @@
-<div class="max-w-6xl mx-auto space-y-6 pb-16">
+<div x-data="{
+        previewOpen: false,
+        previewSrc: '',
+        previewName: '',
+        previewIsImage: false,
+        pdfLoading: false,
+        pdfError: false,
+        fileSelected: false,
+        fileName: '',
+        fileIsImage: false,
+        localPreviewUrl: null,
+        async renderPdf(canvas, src) {
+            if (!src || !window.pdfjsLib) { this.pdfError = true; return; }
+            this.pdfLoading = true;
+            this.pdfError = false;
+            try {
+                const pdf = await window.pdfjsLib.getDocument(src).promise;
+                const page = await pdf.getPage(1);
+                const unscaled = page.getViewport({ scale: 1 });
+                const container = canvas.parentElement;
+                const maxWidth = (container?.clientWidth || 900) - 32;
+                const scale = Math.min(2, Math.max(0.5, maxWidth / unscaled.width));
+                const viewport = page.getViewport({ scale });
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            } catch (e) {
+                this.pdfError = true;
+            } finally {
+                this.pdfLoading = false;
+            }
+        },
+        handleFileChange(e) {
+            const file = e.target.files[0];
+            if (!file) { this.fileSelected = false; this.fileName = ''; this.localPreviewUrl = null; return; }
+            this.fileSelected = true;
+            this.fileName = file.name;
+            this.fileIsImage = file.type.startsWith('image/');
+            if (this.localPreviewUrl) URL.revokeObjectURL(this.localPreviewUrl);
+            this.localPreviewUrl = URL.createObjectURL(file);
+        },
+        previewLocalFile() {
+            this.previewSrc = this.localPreviewUrl;
+            this.previewName = this.fileName;
+            this.previewIsImage = this.fileIsImage;
+            this.pdfError = false;
+            this.previewOpen = true;
+        }
+    }" class="max-w-6xl mx-auto space-y-6 pb-16">
     <!-- Submit rate-limit error popup (no 429 web page) -->
     @if($submitError)
         <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)"
@@ -26,8 +74,8 @@
     <div class="bg-white rounded-2xl border border-gista-200 shadow-sm p-4 flex items-center justify-between">
         <div class="flex items-center space-x-3.5">
             @php $ringCircumference = 2 * M_PI * 20; $ringOffset = $ringCircumference * (1 - $currentStep / 7); @endphp
-            <div class="relative w-14 h-14 shrink-0">
-                <svg class="w-14 h-14 -rotate-90" viewBox="0 0 48 48">
+            <div class="relative w-16 h-16 shrink-0">
+                <svg class="w-16 h-16 -rotate-90" width="64" height="64" viewBox="0 0 48 48">
                     <circle cx="24" cy="24" r="20" stroke="#e2e8f0" stroke-width="3.5" fill="none" />
                     <circle cx="24" cy="24" r="20" stroke="#0060af" stroke-width="3.5" fill="none" stroke-linecap="round"
                         stroke-dasharray="{{ number_format($ringCircumference, 2, '.', '') }}"
@@ -35,7 +83,7 @@
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
                     <span class="text-sm font-extrabold text-slate-800 leading-none">{{ $currentStep }}</span>
-                    <span class="text-[9px] text-slate-500 leading-none mt-0.5">of 7</span>
+                    <span class="text-[10px] text-slate-500 leading-none mt-0.5">of 7</span>
                 </div>
             </div>
             <div>
@@ -150,7 +198,7 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Dokumen Referensi <span class="text-rose-500">*</span></label>
                     <div class="flex space-x-2">
-                        <input wire:model="poNumber" type="text" placeholder="POST25001876" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-gista-500 focus:border-gista-500">
+                        <input wire:model="poNumber" type="text" placeholder="POST25001876, POST25001877, POST25001878" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-gista-500 focus:border-gista-500">
                         <button wire:click="checkPo" wire:loading.attr="disabled" type="button" class="disabled:opacity-50 inline-flex items-center px-4 py-2 bg-gista-600 hover:bg-gista-700 active:bg-gista-800 text-white text-xs font-bold rounded-xl shadow-sm hover:shadow active:scale-[0.98] transition-all duration-150">
                             <span wire:loading.remove wire:target="checkPo">Check</span>
                             <span wire:loading wire:target="checkPo" class="flex items-center">
@@ -201,38 +249,38 @@
                     </label>
                 </div>
 
-                <div class="border border-gista-200 rounded-xl overflow-hidden">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-gista-50 text-gista-900 border-b border-gista-200">
+                <div class="overflow-x-auto">
+                    <table class="app-table w-full text-left text-xs">
+                        <thead>
                             <tr>
-                                <th class="py-2.5 px-3">Nomor DC</th>
-                                <th class="py-2.5 px-3">Kode PPN</th>
-                                <th class="py-2.5 px-3 text-right">Total Nominal DC</th>
-                                <th class="py-2.5 px-3 text-center">Status DC</th>
-                                <th class="py-2.5 px-3 text-center">Pilih</th>
+                                <th>Nomor DC</th>
+                                <th>Kode PPN</th>
+                                <th class="text-right">Total Nominal DC</th>
+                                <th class="text-center">Status DC</th>
+                                <th class="text-center">Pilih</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gista-100">
+                        <tbody>
                             @foreach($dcItems as $item)
-                                <tr class="hover:bg-gista-50">
-                                    <td class="py-2.5 px-3 font-mono font-semibold text-gista-600">{{ $item['dc_number'] }}</td>
-                                    <td class="py-2.5 px-3">{{ $item['ppn_code'] }}</td>
-                                    <td class="py-2.5 px-3 text-right font-mono font-medium">IDR {{ number_format($item['nominal'], 2, ',', '.') }}</td>
-                                    <td class="py-2.5 px-3 text-center">
+                                <tr>
+                                    <td class="font-mono font-semibold text-gista-600">{{ $item['dc_number'] }}</td>
+                                    <td>{{ $item['ppn_code'] }}</td>
+                                    <td class="text-right font-mono">IDR {{ number_format($item['nominal'], 2, ',', '.') }}</td>
+                                    <td class="text-center">
                                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                             {{ $item['status_dc'] }}
                                         </span>
                                     </td>
-                                    <td class="py-2.5 px-3 text-center">
+                                    <td class="text-center">
                                         <input type="checkbox" wire:model.live="selectedDc" value="{{ $item['dc_number'] }}" class="rounded text-gista-600 focus:ring-gista-500 w-4 h-4">
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
-                        <tfoot class="bg-gista-50/50 font-bold border-t border-slate-200">
+                        <tfoot>
                             <tr>
-                                <td colspan="2" class="py-2.5 px-3 text-right text-slate-600">Total Terpilih:</td>
-                                <td class="py-2.5 px-3 text-right font-mono text-gista-700">IDR {{ number_format($this->totalDpp, 2, ',', '.') }}</td>
+                                <td colspan="2" class="text-right font-bold">Total Terpilih:</td>
+                                <td class="text-right font-mono font-bold text-gista-700">IDR {{ number_format($this->totalDpp, 2, ',', '.') }}</td>
                                 <td colspan="2"></td>
                             </tr>
                         </tfoot>
@@ -300,14 +348,18 @@
                             @forelse($taxInvoices as $idx => $tax)
                                 <tr class="hover:bg-gista-50">
                                     <td class="py-2.5 px-3 text-slate-500">{{ $idx + 1 }}</td>
-                                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">{{ $tax['type'] }}</span></td>
-                                    <td class="py-2.5 px-3 font-mono font-semibold text-slate-800">{{ $tax['invoice_number'] }}</td>
-                                    <td class="py-2.5 px-3 text-slate-500">{{ $tax['invoice_date'] }}</td>
-                                    <td class="py-2.5 px-3 text-right font-mono">IDR {{ number_format($tax['dpp'], 2, ',', '.') }}</td>
-                                    <td class="py-2.5 px-3 text-right font-mono">IDR {{ number_format($tax['ppn'], 2, ',', '.') }}</td>
+                                    <td class="py-2.5 px-3">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold {{ $tax['type'] === 'Standar' ? 'bg-gista-100 text-gista-700' : 'bg-amber-100 text-amber-700' }}">
+                                            {{ $tax['type'] }}
+                                        </span>
+                                    </td>
+                                    <td class="py-2.5 px-3 font-mono font-bold text-slate-800">{{ $tax['invoice_number'] }}</td>
+                                    <td class="py-2.5 px-3 text-slate-500 font-medium">{{ $tax['invoice_date'] }}</td>
+                                    <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">IDR {{ number_format($tax['dpp'], 2, ',', '.') }}</td>
+                                    <td class="py-2.5 px-3 text-right font-mono font-semibold text-gista-600">IDR {{ number_format($tax['ppn'], 2, ',', '.') }}</td>
                                     <td class="py-2.5 px-3 text-center">
-                                        <button @click="confirm('Hapus faktur pajak ini?') && $wire.removeTaxInvoice({{ $idx }})" class="p-1 text-rose-500 hover:bg-rose-50 rounded">
-                                            <x-icon name="trash" />
+                                        <button @click="confirm('Hapus faktur pajak ini?') && $wire.removeTaxInvoice({{ $idx }})" class="w-8 h-8 inline-flex items-center justify-center text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
+                                            <x-icon name="trash" class="w-4 h-4" />
                                         </button>
                                     </td>
                                 </tr>
@@ -359,7 +411,7 @@
 
                 <div class="p-4">
                     @if($pembebananTab === 'items')
-                        <div class="overflow-x-auto">
+                        <div class="border border-gista-200 rounded-xl overflow-hidden">
                             <table class="w-full text-left text-xs">
                                 <thead class="bg-gista-50 text-gista-900 border-b border-gista-200">
                                     <tr>
@@ -404,25 +456,32 @@
                                 </button>
                             </div>
 
-                            <table class="w-full text-left text-xs border border-gista-200 rounded-xl overflow-hidden">
-                                <thead class="bg-gista-50 text-gista-900">
-                                    <tr>
-                                        <th class="py-2 px-3">Jenis</th>
-                                        <th class="py-2 px-3">COA</th>
-                                        <th class="py-2 px-3">Cost Center</th>
-                                        <th class="py-2 px-3 text-right">Nilai Pembebanan</th>
-                                        <th class="py-2 px-3 text-center">Aksi</th>
-                                    </tr>
-                                </thead>
+                            <div class="border border-gista-200 rounded-xl overflow-hidden">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-gista-50 text-gista-900 border-b border-gista-200">
+                                        <tr>
+                                            <th class="py-2.5 px-3">Jenis</th>
+                                            <th class="py-2.5 px-3">COA</th>
+                                            <th class="py-2.5 px-3">Cost Center</th>
+                                            <th class="py-2.5 px-3 text-right">Nilai Pembebanan</th>
+                                            <th class="py-2.5 px-3 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
                                 <tbody class="divide-y divide-gista-100">
                                     @forelse($additionalCosts as $idx => $cost)
-                                        <tr>
-                                            <td class="py-2 px-3 font-medium">{{ $cost['type'] }}</td>
-                                            <td class="py-2 px-3 font-mono">{{ $cost['coa'] }}</td>
-                                            <td class="py-2 px-3 font-mono">{{ $cost['cost_center'] }}</td>
-                                            <td class="py-2 px-3 text-right font-mono font-semibold">IDR {{ number_format($cost['amount'], 2, ',', '.') }}</td>
-                                            <td class="py-2 px-3 text-center">
-                                                <button @click="confirm('Hapus pembebanan tambahan ini?') && $wire.removeAdditionalCost({{ $idx }})" class="text-rose-500 hover:text-rose-700">Hapus</button>
+                                        <tr class="hover:bg-gista-50 transition-colors">
+                                            <td class="py-2.5 px-3">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                                                    {{ $cost['type'] }}
+                                                </span>
+                                            </td>
+                                            <td class="py-2.5 px-3 font-mono font-bold text-slate-800">{{ $cost['coa'] }}</td>
+                                            <td class="py-2.5 px-3 font-mono text-gista-600 font-semibold">{{ $cost['cost_center'] }}</td>
+                                            <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-700">IDR {{ number_format($cost['amount'], 2, ',', '.') }}</td>
+                                            <td class="py-2.5 px-3 text-center">
+                                                <button @click="confirm('Hapus pembebanan tambahan ini?') && $wire.removeAdditionalCost({{ $idx }})" class="w-8 h-8 inline-flex items-center justify-center text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
+                                                    <x-icon name="trash" class="w-4 h-4" />
+                                                </button>
                                             </td>
                                         </tr>
                                     @empty
@@ -524,34 +583,38 @@
                 <span class="font-bold">Status Alokasi: Balance</span>
             </div>
 
-            <table class="w-full text-left text-xs border border-gista-200 rounded-xl overflow-hidden">
-                <thead class="bg-gista-50 text-gista-900">
-                    <tr>
-                        <th class="py-2.5 px-3">Item Alokasi</th>
-                        <th class="py-2.5 px-3">Cost Center</th>
-                        <th class="py-2.5 px-3">Keterangan</th>
-                        <th class="py-2.5 px-3 text-right">Nilai Alokasi</th>
-                        <th class="py-2.5 px-3 text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gista-100">
-                    @forelse($allocations as $idx => $alloc)
+            <div class="border border-gista-200 rounded-xl overflow-hidden">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-gista-50 text-gista-900 border-b border-gista-200">
                         <tr>
-                            <td class="py-2.5 px-3 font-mono text-gista-600">{{ $alloc['item'] }}</td>
-                            <td class="py-2.5 px-3 font-mono">{{ $alloc['cost_center'] }}</td>
-                            <td class="py-2.5 px-3 text-slate-500">{{ $alloc['notes'] }}</td>
-                            <td class="py-2.5 px-3 text-right font-mono font-semibold">IDR {{ number_format($alloc['amount'], 2, ',', '.') }}</td>
-                            <td class="py-2.5 px-3 text-center">
-                                <button @click="confirm('Hapus alokasi biaya ini?') && $wire.removeAllocation({{ $idx }})" class="text-rose-500 hover:text-rose-700 font-bold">&times;</button>
-                            </td>
+                            <th class="py-2.5 px-3">Item Alokasi</th>
+                            <th class="py-2.5 px-3">Cost Center</th>
+                            <th class="py-2.5 px-3">Keterangan</th>
+                            <th class="py-2.5 px-3 text-right">Nilai Alokasi</th>
+                            <th class="py-2.5 px-3 text-center">Aksi</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="py-4 text-center text-slate-500">Belum ada alokasi biaya.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-gista-100">
+                        @forelse($allocations as $idx => $alloc)
+                            <tr class="hover:bg-gista-50 transition-colors">
+                                <td class="py-2.5 px-3 font-mono text-gista-600 font-bold">{{ $alloc['item'] }}</td>
+                                <td class="py-2.5 px-3 font-mono font-medium">{{ $alloc['cost_center'] }}</td>
+                                <td class="py-2.5 px-3 text-slate-500">{{ $alloc['notes'] }}</td>
+                                <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-700">IDR {{ number_format($alloc['amount'], 2, ',', '.') }}</td>
+                                <td class="py-2.5 px-3 text-center">
+                                    <button @click="confirm('Hapus alokasi biaya ini?') && $wire.removeAllocation({{ $idx }})" class="w-8 h-8 inline-flex items-center justify-center text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
+                                        <x-icon name="trash" class="w-4 h-4" />
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-slate-500">Belum ada alokasi biaya.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     @endif
 
@@ -579,36 +642,44 @@
                 </div>
             </div>
 
-            <table class="w-full text-left text-xs border border-gista-200 rounded-xl overflow-hidden">
-                <thead class="bg-gista-50 text-gista-900">
-                    <tr>
-                        <th class="py-2.5 px-3">Jenis ESG</th>
-                        <th class="py-2.5 px-3">Cost Center</th>
-                        <th class="py-2.5 px-3">Jumlah Pemakaian</th>
-                        <th class="py-2.5 px-3">Harga Satuan</th>
-                        <th class="py-2.5 px-3 text-right">Nilai Tagihan</th>
-                        <th class="py-2.5 px-3 text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gista-100">
-                    @forelse($esgRecords as $idx => $esg)
+            <div class="border border-gista-200 rounded-xl overflow-hidden">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-gista-50 text-gista-900 border-b border-gista-200">
                         <tr>
-                            <td class="py-2.5 px-3 font-semibold text-gista-700">{{ $esg['esg_type'] }}</td>
-                            <td class="py-2.5 px-3 font-mono">{{ $esg['cost_center'] }}</td>
-                            <td class="py-2.5 px-3 font-mono">{{ number_format($esg['usage_amount'], 0, ',', '.') }} {{ $esg['unit'] }}</td>
-                            <td class="py-2.5 px-3 font-mono">IDR {{ number_format($esg['unit_price'], 2, ',', '.') }}</td>
-                            <td class="py-2.5 px-3 text-right font-mono font-bold">IDR {{ number_format($esg['total_amount'], 2, ',', '.') }}</td>
-                            <td class="py-2.5 px-3 text-center">
-                                <button @click="confirm('Hapus data ESG ini?') && $wire.removeEsg({{ $idx }})" class="text-rose-500 hover:text-rose-700 font-bold">&times;</button>
-                            </td>
+                            <th class="py-2.5 px-3">Jenis ESG</th>
+                            <th class="py-2.5 px-3">Cost Center</th>
+                            <th class="py-2.5 px-3">Jumlah Pemakaian</th>
+                            <th class="py-2.5 px-3">Harga Satuan</th>
+                            <th class="py-2.5 px-3 text-right">Nilai Tagihan</th>
+                            <th class="py-2.5 px-3 text-center">Aksi</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="py-4 text-center text-slate-500">Belum ada data ESG.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-gista-100">
+                        @forelse($esgRecords as $idx => $esg)
+                            <tr class="hover:bg-gista-50 transition-colors">
+                                <td class="py-2.5 px-3">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gista-100 text-gista-700">
+                                        {{ $esg['esg_type'] }}
+                                    </span>
+                                </td>
+                                <td class="py-2.5 px-3 font-mono font-medium text-slate-600">{{ $esg['cost_center'] }}</td>
+                                <td class="py-2.5 px-3 font-mono">{{ number_format($esg['usage_amount'], 0, ',', '.') }} {{ $esg['unit'] }}</td>
+                                <td class="py-2.5 px-3 font-mono text-slate-500">IDR {{ number_format($esg['unit_price'], 2, ',', '.') }}</td>
+                                <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-800">IDR {{ number_format($esg['total_amount'], 2, ',', '.') }}</td>
+                                <td class="py-2.5 px-3 text-center">
+                                    <button @click="confirm('Hapus data ESG ini?') && $wire.removeEsg({{ $idx }})" class="w-8 h-8 inline-flex items-center justify-center text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
+                                        <x-icon name="trash" class="w-4 h-4" />
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-slate-500">Belum ada data ESG.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     @endif
 
@@ -669,23 +740,66 @@
                     </button>
                 </div>
 
-                <div class="divide-y divide-gista-100">
-                    @forelse($attachments as $att)
-                        <div class="py-2.5 flex items-center justify-between text-xs">
-                            <div class="flex items-center space-x-2">
-                                <x-icon name="file" class="w-5 h-5 text-rose-500" />
-                                <div>
-                                    <p class="font-bold text-slate-800">{{ $att['name'] }}</p>
-                                    <p class="text-[10px] text-slate-500">{{ $att['type'] }} &bull; {{ $att['notes'] }}</p>
-                                </div>
-                            </div>
-                            <span class="text-[10px] text-emerald-600 font-semibold">Tergugah</span>
-                        </div>
-                    @empty
-                        <div class="py-6 text-center text-slate-500 text-xs">
-                            Belum ada dokumen dilampirkan. Klik + Add Attachment untuk melampirkan invoice vendor.
-                        </div>
-                    @endforelse
+                <div class="border border-gista-200 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-gista-50 text-gista-900 border-b border-gista-200">
+                            <tr>
+                                <th class="py-2.5 px-3">Nama Dokumen</th>
+                                <th class="py-2.5 px-3">Jenis</th>
+                                <th class="py-2.5 px-3">Keterangan</th>
+                                <th class="py-2.5 px-3 text-center">Status</th>
+                                <th class="py-2.5 px-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gista-100">
+                            @forelse($attachments as $idx => $att)
+                                <tr class="hover:bg-gista-50 transition-colors">
+                                    <td class="py-2.5 px-3">
+                                        <div class="flex items-center gap-2">
+                                            <x-icon name="file" class="w-4 h-4 text-rose-500" />
+                                            <span class="font-bold text-slate-800">{{ $att['name'] }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-2.5 px-3">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                                            {{ $att['type'] }}
+                                        </span>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-slate-500 italic">{{ $att['notes'] }}</td>
+                                    <td class="py-2.5 px-3 text-center">
+                                        <span class="inline-flex items-center gap-1 text-[10px] text-emerald-600 font-bold">
+                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                            Tergugah
+                                        </span>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center">
+                                        <div class="flex items-center justify-center space-x-1">
+                                            @php
+                                                $isImg = in_array(strtolower(pathinfo($att['name'], PATHINFO_EXTENSION)), ['jpg','jpeg','png','gif','webp']);
+                                                $previewUrl = !empty($att['id'])
+                                                    ? route('attachments.preview', $att['id'])
+                                                    : (!empty($att['path']) ? route('attachments.preview-draft', ['path' => $att['path']]) : null);
+                                            @endphp
+                                            @if($previewUrl)
+                                                <button type="button" @click="previewSrc = @js($previewUrl); previewName = @js($att['name']); previewIsImage = @js($isImg); pdfError = false; previewOpen = true" class="w-8 h-8 inline-flex items-center justify-center text-gista-600 hover:bg-gista-50 rounded-lg transition-colors" title="Preview">
+                                                    <x-icon name="eye" class="w-4 h-4" />
+                                                </button>
+                                            @endif
+                                            <button @click="confirm('Hapus lampiran ini?') && $wire.removeAttachment({{ $idx }})" class="w-8 h-8 inline-flex items-center justify-center text-rose-500 hover:bg-rose-50 rounded-lg transition-colors" title="Hapus">
+                                                <x-icon name="trash" class="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="py-10 text-center text-slate-500">
+                                        Belum ada dokumen dilampirkan. Klik + Add Attachment untuk melampirkan invoice vendor.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -701,16 +815,15 @@
                 </div>
 
                 <div class="space-y-3 text-xs">
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Jenis Faktur Pajak</label>
-                        <div class="flex space-x-4">
-                            <label class="flex items-center space-x-1.5">
-                                <input type="radio" wire:model="taxType" value="Standar" class="text-gista-600">
-                                <span>Standar (16/17 digit)</span>
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="radio" wire:model="taxType" value="Standar" class="w-4 h-4 text-gista-600 focus:ring-gista-500 border-slate-300">
+                                <span class="text-xs font-medium text-slate-700 group-hover:text-gista-600 transition-colors">Standar (16/17 digit)</span>
                             </label>
-                            <label class="flex items-center space-x-1.5">
-                                <input type="radio" wire:model="taxType" value="Dipersamakan" class="text-gista-600">
-                                <span>Dipersamakan</span>
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="radio" wire:model="taxType" value="Dipersamakan" class="w-4 h-4 text-gista-600 focus:ring-gista-500 border-slate-300">
+                                <span class="text-xs font-medium text-slate-700 group-hover:text-gista-600 transition-colors">Dipersamakan</span>
                             </label>
                         </div>
                     </div>
@@ -816,10 +929,29 @@
                 </div>
 
                 <div class="space-y-3 text-xs">
-                    <div>
+                    <div class="grid grid-cols-1">
                         <label class="block font-bold text-slate-700 mb-1">Upload File <span class="text-rose-500">*</span></label>
-                        <input type="file" wire:model="attachFile" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-gista-50 file:text-gista-700 hover:file:bg-gista-100">
-                        <p class="text-[10px] text-slate-500 mt-1">Format: DOC, XLS, XLSX, PDF, JPG, PNG (Max 10MB)</p>
+                        <input type="file" wire:model="attachFile" accept=".pdf,.jpg,.jpeg,.png" @change="handleFileChange($event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-gista-50 file:text-gista-700 hover:file:bg-gista-100">
+                        <p class="text-[10px] text-slate-500 mt-1">Format: PDF, JPG, PNG (Max 10MB)</p>
+                    </div>
+
+                    <!-- Tombol Preview untuk file yang baru terpilih -->
+                    <div x-show="fileSelected" class="p-2.5 bg-gista-50 border border-gista-200 rounded-xl flex items-center justify-between">
+                        <div class="flex items-center space-x-2 min-w-0">
+                            <x-icon name="file" class="w-4 h-4 text-gista-600 shrink-0" />
+                            <span class="font-bold text-slate-800 truncate" x-text="fileName"></span>
+                        </div>
+                        <template x-if="!fileIsImage && !fileName.toLowerCase().endsWith('.pdf')">
+                            <span class="text-[10px] text-rose-600 font-bold">Format tidak didukung preview</span>
+                        </template>
+                        <template x-if="fileIsImage || fileName.toLowerCase().endsWith('.pdf')">
+                            <button type="button"
+                                    @click="previewLocalFile()"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-gista-300 hover:bg-gista-100 text-gista-700 font-bold rounded-lg shrink-0 transition-colors">
+                                <x-icon name="eye" class="w-3.5 h-3.5" />
+                                Preview
+                            </button>
+                        </template>
                     </div>
 
                     <div>
@@ -965,7 +1097,7 @@
                 <div class="space-y-3 text-xs">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Jenis ESG</label>
-                        <select wire:model="esgType" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
+                        <select wire:model.live="esgType" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
                             <option value="Listrik">Listrik</option>
                             <option value="Air">Air</option>
                             <option value="Bahan Bakar">Bahan Bakar</option>
@@ -979,7 +1111,7 @@
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Satuan (Unit)</label>
-                            <input wire:model="esgUnit" type="text" class="w-full px-3 py-2 border border-slate-200 rounded-xl">
+                            <input wire:model="esgUnit" wire:change="updatedEsgType" type="text" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50">
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
@@ -1092,4 +1224,52 @@
             </div>
         </div>
     @endif
+
+    <!-- Modal Preview Lampiran Universal -->
+    <div x-show="previewOpen" x-transition.opacity
+         style="display: none;"
+         class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm p-4 flex items-center justify-center"
+         @keydown.escape.window="previewOpen = false">
+        <div class="bg-white app-panel w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden shadow-2xl" @click.outside="previewOpen = false">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100">
+                <div class="min-w-0">
+                    <p class="text-sm font-bold text-slate-800 truncate" x-text="previewName"></p>
+                    <p class="text-[10px] text-slate-500">Preview lampiran</p>
+                </div>
+                <div class="flex items-center space-x-2 shrink-0">
+                    <template x-if="previewSrc && previewSrc.startsWith('http')">
+                        <a :href="previewSrc" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-gista-50 text-slate-700 text-[11px] font-semibold rounded-xl">
+                            Buka Tab Baru
+                        </a>
+                    </template>
+                    <button type="button" @click="previewOpen = false" class="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg" title="Tutup">
+                        <x-icon name="x" />
+                    </button>
+                </div>
+            </div>
+            <template x-if="previewOpen">
+                <div class="flex-1 w-full bg-slate-100 overflow-auto flex items-center justify-center p-4">
+                    <template x-if="previewIsImage">
+                        <img :src="previewSrc" :alt="previewName" class="max-w-full max-h-full object-contain rounded-lg shadow-sm">
+                    </template>
+                    <template x-if="!previewIsImage">
+                        <div class="w-full h-full flex flex-col items-center justify-center gap-2">
+                            <p x-show="pdfLoading" class="text-xs text-slate-500">Memuat PDF...</p>
+                            <p x-show="pdfError" class="text-xs text-rose-600 font-semibold">Gagal memuat preview PDF. Gunakan tombol "Buka Tab Baru".</p>
+                            <canvas x-show="!pdfError" x-init="renderPdf($el, previewSrc)" class="max-w-full max-h-full rounded-lg shadow-sm bg-white"></canvas>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
 </div>
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        }
+    </script>
+@endpush
